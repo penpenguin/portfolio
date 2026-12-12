@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import type { AgentIndex } from '../../src/utils/agentTypes';
+
 // Reuse the rendered component's scoped markup to simulate future archive growth.
 const setPublishedMonthCount = async (page: Page, count: number) => {
   await page.locator('blog-archive').evaluate((element, count) => {
@@ -195,7 +197,17 @@ test.describe('without JavaScript', () => {
     await page.goto('blog/2025/11/');
     const archive = page.locator('.archive-panel');
     await expect(archive.getByRole('combobox')).toHaveCount(0);
-    await expect(archive.locator('a')).toHaveCount(12);
+    const response = await page.request.get('agent-index.json');
+    const { blog }: AgentIndex = await response.json();
+    const months = new Set(
+      blog.map(({ url }) => url.slice(0, url.lastIndexOf('/')))
+    );
+    const links = await archive
+      .locator('a')
+      .evaluateAll((anchors) =>
+        anchors.map((anchor) => anchor.getAttribute('href'))
+      );
+    expect(links.sort()).toEqual([...months].sort());
     await expect(
       archive.getByRole('link', { name: '2025年11月', exact: true })
     ).toBeVisible();
