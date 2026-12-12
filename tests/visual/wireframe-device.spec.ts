@@ -109,7 +109,7 @@ test('the built Canvas follows world spin through a complete sixteen-second turn
     window.stepDeviceFrame = (time) => {
       const pending = [...callbacks.values()];
       callbacks.clear();
-      pending.forEach((callback) => callback(time));
+      for (const callback of pending) callback(time);
     };
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });

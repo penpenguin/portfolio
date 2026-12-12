@@ -82,13 +82,13 @@ const heroClass = heroImage
             </p>
 
             {tags && (
-              <div class="pill-list tag-list" aria-label="Tags">
+              <ul class="pill-list tag-list" aria-label="Tags">
                 {tags.map((tag: string) => (
-                  <span class="tag" data-pagefind-filter="tag">
+                  <li class="tag" data-pagefind-filter="tag">
                     {tag}
-                  </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
 
@@ -260,9 +260,6 @@ const heroClass = heroImage
     padding: var(--space-2xs) var(--space-xs);
     border-radius: var(--radius-sm);
     border: 1px solid var(--glass-border);
-  }
-
-  .tag-list {
   }
 
   .tag {

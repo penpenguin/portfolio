@@ -14,11 +14,12 @@
 - `npm run build` outputs the static production bundle into `dist/`.
 - `npm run preview` smoke-tests the built bundle; use it before merging deployment work.
 - `npm run check` runs `astro check` for types, content collections, and integration warnings.
-- `npm run lint` and `npm run format` run Prettier with the Astro plugin in verify or fix mode.
+- `npm run lint` runs Biome without writing files and fails on warnings or errors.
+- `npm run format` formats the supported project files in place with Biome.
 
 ## Coding Style & Naming Conventions
 
-- Prettier controls formatting (two-space indentation, trailing commas); rely on `npm run format` instead of manual tweaks.
+- Biome controls formatting (two spaces, single quotes in JavaScript, ES5 trailing commas). Use `npm run format` instead of manual tweaks.
 - Name Astro components with `PascalCase.astro`, utility modules with `camelCase.ts`, and exported helpers with action-oriented verbs.
 - Group imports by origin: Astro core, third-party packages, then local modules.
 

@@ -21,6 +21,15 @@ npm run dev
 
 依存更新後は `npm audit`、`npm test -- --run`、`npm run lint`、`npm run check`、`npm run build` を実行してください。CI のテストとビルドは Node.js 付属の npm で `npm ci` を実行します。CI でも全依存を監査し、High 以上の脆弱性で停止します。`npm ci` は lockfile の固定バージョンを再現するため、更新時に監査結果と lockfile の差分を確認してください。
 
+## 単体テストとコード整形
+
+Vitest は既定で Node.js を使います。DOM が必要なテストファイルの先頭に `// @vitest-environment happy-dom` を記述すると、そのファイルだけ Happy DOM で実行できます。
+
+- `npm run lint` は Biome で検査し、警告またはエラーがあれば失敗します。ファイルは変更しません。
+- `npm run format` は Biome で JavaScript、TypeScript、Astro、CSS、JSON、JSONC を一括整形します。書き込まずに確認するには `npm exec -- biome format .` を使います。
+
+Astro ではテンプレートと埋め込みのスクリプト・スタイルも対象です。Markdown 記事、過去のレビュー資料、画像、生成物、lockfile は一括整形の対象外です。
+
 ## ブラウザーテスト
 
 ```sh

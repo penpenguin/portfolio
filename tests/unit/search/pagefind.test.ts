@@ -102,7 +102,7 @@ describe('Pagefind search integration', () => {
       'class="article-description" data-pagefind-meta="description"'
     );
     expect(blogDetail).toMatch(
-      /<span class="tag" data-pagefind-filter="tag">\s*\{tag\}\s*<\/span>/
+      /<li class="tag" data-pagefind-filter="tag">\s*\{tag\}\s*<\/li>/
     );
     expect(blogDetail).toMatch(
       /<div class="bento-panel content-wrapper card-glass" data-pagefind-body>/

@@ -65,11 +65,10 @@ beforeEach(() => {
       queueMicrotask(() => {
         if (/(?:^|[/\\])astro(?:\.cmd)?$/.test(command)) {
           serverReady = true;
-          child.stdout.write(
-            JSON.stringify({
-              message: 'Local    http://127.0.0.1:4324/portfolio/\n',
-            }) + '\n'
-          );
+          const output = JSON.stringify({
+            message: 'Local    http://127.0.0.1:4324/portfolio/\n',
+          });
+          child.stdout.write(`${output}\n`);
         } else if (command === 'taskkill') {
           calls
             .find((call) => call.child.pid === Number(args[1]))

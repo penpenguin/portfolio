@@ -11,8 +11,8 @@
     "test": "vitest",
     "test:visual": "node scripts/run-playwright-visual.mjs",
     "check": "astro check && tsc",
-    "lint": "eslint .",
-    "format": "prettier --write ."
+    "lint": "biome lint --error-on-warnings .",
+    "format": "biome format --write ."
   },
   "dependencies": {
     "astro": "7.4.2"
@@ -20,19 +20,13 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@astrojs/markdown-remark": "7.3.4",
-    "@eslint/js": "10.0.1",
+    "@biomejs/biome": "2.6.10",
     "@playwright/test": "1.64.1",
     "@testing-library/dom": "10.4.2",
     "@types/node": "26.6.5",
-    "eslint": "10.13.0",
-    "eslint-plugin-astro": "3.2.1",
-    "globals": "17.13.0",
     "happy-dom": "21.0.4",
     "pagefind": "1.5.2",
-    "prettier": "3.9.10",
-    "prettier-plugin-astro": "1.1.1",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.0",
     "vitest": "5.0.5"
   },
   "private": true,

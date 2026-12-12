@@ -9,7 +9,7 @@ const DIRECTIVE_CONFIG = {
 const GITHUB_LABEL_REGEX = /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i;
 
 const applyAdmonition = (node, config) => {
-  const data = node.data || (node.data = {});
+  const data = node.data || {};
   const properties = data.hProperties || {};
   const classSource = properties.className || properties.class;
   const classList = Array.isArray(classSource)
@@ -32,7 +32,7 @@ const applyAdmonition = (node, config) => {
 const walk = (node, visitor) => {
   visitor(node);
   if (Array.isArray(node?.children)) {
-    node.children.forEach((child) => walk(child, visitor));
+    for (const child of node.children) walk(child, visitor);
   }
 };
 

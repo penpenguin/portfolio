@@ -11,7 +11,7 @@ const setPublishedMonthCount = async (page: Page, count: number) => {
     const select = replacement.querySelector('select')!;
     const yearCount = Math.ceil(count / 12);
 
-    replacement.querySelectorAll('details').forEach((group) => group.remove());
+    for (const group of replacement.querySelectorAll('details')) group.remove();
     select.replaceChildren();
     for (let offset = yearCount - 1; offset >= 0; offset--) {
       const year = String(2020 + offset);
