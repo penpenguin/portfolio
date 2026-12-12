@@ -6,6 +6,8 @@ import { rehypeScrollableTables } from '../../../src/utils/rehypeScrollableTable
 
 const render = async (markdown: string) => {
   const processor = await createMarkdownProcessor({
+    // Shiki needs Blob.stream(), which jsdom does not implement.
+    syntaxHighlight: false,
     rehypePlugins: [rehypeScrollableTables],
   });
   const { code } = await processor.render(markdown);
