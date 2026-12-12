@@ -1,16 +1,12 @@
-import {
-  advanceAngle,
-  deviceDescription,
-  initialSpinPhase,
-  projectDevice,
-} from '../utils/wireframeDevice';
+import { swimPeriodMs } from '../utils/moonJellyfish';
+import { deviceDescription, projectDevice } from '../utils/wireframeDevice';
 
 export type DeviceSession = {
-  spinPhase: number;
+  swimTimeMs: number;
   paused?: boolean;
   reducedMotion?: boolean;
 };
-const session: DeviceSession = { spinPhase: initialSpinPhase };
+const session: DeviceSession = { swimTimeMs: 0 };
 
 export function mountWireframeDevice(
   root: HTMLElement,
@@ -46,12 +42,14 @@ export function mountWireframeDevice(
     if (!canDraw()) return;
     ctx.clearRect(0, 0, width, height);
     ctx.strokeStyle = '#5B5A60';
-    for (const line of projectDevice(state.spinPhase, width, height)) {
+    ctx.lineJoin = 'round';
+    for (const line of projectDevice(state.swimTimeMs, width, height)) {
       ctx.lineWidth = line.width;
       ctx.globalAlpha = line.opacity;
       ctx.beginPath();
-      ctx.moveTo(line.from.x, line.from.y);
-      ctx.lineTo(line.to.x, line.to.y);
+      ctx.moveTo(line.points[0].x, line.points[0].y);
+      for (let i = 1; i < line.points.length; i++)
+        ctx.lineTo(line.points[i].x, line.points[i].y);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -66,7 +64,7 @@ export function mountWireframeDevice(
     frame = undefined;
     if (!canDraw() || state.paused) return;
     if (lastTime !== undefined)
-      state.spinPhase = advanceAngle(state.spinPhase, time - lastTime);
+      state.swimTimeMs = (state.swimTimeMs + time - lastTime) % swimPeriodMs;
     lastTime = time;
     if (lastDraw === undefined || time - lastDraw >= interval - 0.01) {
       draw();
@@ -81,7 +79,7 @@ export function mountWireframeDevice(
     if (!active) return;
     stage.setAttribute(
       'aria-label',
-      state.paused ? '回転を再生' : '回転を停止'
+      state.paused ? 'クラゲの動きを再生' : 'クラゲの動きを停止'
     );
     if (canDraw() && !state.paused) {
       if (frame === undefined) frame = requestAnimationFrame(animate);
@@ -98,7 +96,7 @@ export function mountWireframeDevice(
   };
   const toggle = () => {
     state.paused = !state.paused;
-    // Hold exactly the saved angle, including a click between 30fps draws.
+    // Hold exactly the saved pose, including a click between 30fps draws.
     if (state.paused) draw();
     sync();
   };
@@ -139,7 +137,7 @@ export function mountWireframeDevice(
   stage.disabled = false;
   stage.setAttribute(
     'aria-description',
-    '機械蓮を持つ線画の制御杖。クリック、Enter、Spaceで回転を停止・再開できます。'
+    '泳ぐミズクラゲの線画。クリック、Enter、Spaceで動きを停止・再開できます。'
   );
   resize();
   sync();
