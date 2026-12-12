@@ -23,6 +23,7 @@ const steps = 12;
 const foldOffsets = [-1, -0.83, -0.6, -0.31, 0.31, 0.6, 0.83, 1];
 const armLengths = [132, 143, 122, 135];
 const beat = 3000;
+const contractionMs = 800;
 export const swimPeriodMs = beat * 4;
 
 function sample(count: number, point: (t: number) => Point3) {
@@ -47,7 +48,11 @@ function ascent(ms: number) {
 
 function swimPose(timeMs: number) {
   const ms = timeMs % beat;
-  const pulse = ease(ms < 800 ? ms / 800 : Math.max(0, (2200 - ms) / 1400));
+  const pulse = ease(
+    ms < contractionMs
+      ? ms / contractionMs
+      : (beat - ms) / (beat - contractionMs)
+  );
   const phase = (tau * ms) / beat;
   const drift = (tau * timeMs) / swimPeriodMs;
   const lift = ascent(ms);

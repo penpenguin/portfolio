@@ -87,9 +87,27 @@ describe('moon jellyfish', () => {
     expect(closed.lift).toBeGreaterThan(open.lift);
     expect(gliding.lift).toBeGreaterThan(closed.lift);
     expect(gliding.lip).toBeGreaterThan(closed.lip);
-    expect(pose(2200).lip).toBeCloseTo(open.lip);
+    expect(pose(3000).lip).toBeCloseTo(open.lip);
     expect(pose(3000).lift).toBeCloseTo(open.lift);
   });
+
+  it('keeps opening through the last frames of a beat, then immediately contracts', () => {
+    const radius = (ms: number) =>
+      createJellyfish(ms).curves.find((curve) => curve.part === 'rim')!
+        .points[0][0];
+    const fps = 30;
+    const closedFrame = 0.8 * fps;
+    const openFrame = 3 * fps;
+    const radiusAtFrame = (frame: number) => radius((frame * 1000) / fps);
+    let previous = radiusAtFrame(closedFrame);
+    for (let frame = closedFrame + 1; frame <= openFrame; frame++) {
+      const current = radiusAtFrame(frame);
+      expect(current, `rim radius at frame ${frame}`).toBeGreaterThan(previous);
+      previous = current;
+    }
+    expect(radiusAtFrame(openFrame + 1)).toBeLessThan(previous);
+  });
+
   it('delays the arm tips and tentacle tips as the bell pushes forward', () => {
     for (const part of ['arm', 'tentacle']) {
       const reach = (ms: number) => {

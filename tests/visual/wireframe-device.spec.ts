@@ -137,7 +137,7 @@ test('the built Canvas follows contraction, glide and recovery through a complet
   await stage.scrollIntoViewIfNeeded();
   await expect.poll(() => draws(page)).toBeGreaterThan(0);
   await stage.click();
-  for (const time of [0, 400, 800, 1200, 2200, 3000, 6100, 9800, 12000]) {
+  for (const time of [0, 400, 800, 1200, 2200, 2700, 3000, 6100, 9800, 12000]) {
     await page.evaluate((time) => window.stepDeviceFrame(time), time);
     const { width, height } = (await stage.boundingBox())!;
     const expected = projectDevice(time % 12000, width, height);
