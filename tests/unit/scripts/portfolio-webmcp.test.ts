@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 
 import {
   createPortfolioTools,
@@ -51,7 +51,7 @@ const index: AgentIndex = {
   },
 };
 
-beforeEach(() => {
+afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   delete window.webMCP;
@@ -62,15 +62,18 @@ beforeEach(() => {
 });
 
 describe('initializePortfolioTools', () => {
-  it('agent-index.jsonを常に最新取得するfetch設定で読み込む', async () => {
+  it('初期化を繰り返しても最新のagent-index.jsonを一度だけ取得し各ツールを一度だけ登録する', async () => {
     const fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => index,
     });
     vi.stubGlobal('fetch', fetch);
+    const registerTool = vi.fn();
+    document.modelContext = { registerTool };
 
-    await initializePortfolioTools();
+    await Promise.all([initializePortfolioTools(), initializePortfolioTools()]);
 
+    expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining('agent-index.json'),
       expect.objectContaining({
@@ -80,6 +83,13 @@ describe('initializePortfolioTools', () => {
         },
       })
     );
+    expect(registerTool.mock.calls.map(([tool]) => tool.name).sort()).toEqual([
+      'portfolio.find_blog_posts',
+      'portfolio.find_projects',
+      'portfolio.get_contact_routes',
+      'portfolio.open_page',
+      'portfolio.search_content',
+    ]);
   });
 });
 
@@ -101,15 +111,39 @@ describe('registerTool', () => {
     expect(window.__portfolioTools).toBeUndefined();
   });
 
+  it('新旧のAPIが併存する場合はdocument.modelContextにだけ登録する', async () => {
+    const registerTool = vi.fn();
+    const legacyRegister = vi.fn();
+    document.modelContext = { registerTool };
+    navigator.modelContext = { registerTool: legacyRegister };
+    window.webMCP = { registerTool: legacyRegister };
+    navigator.webMCP = { registerTool: legacyRegister };
+
+    await registerToolAdapter({ name: 'portfolio.test', invoke: vi.fn() });
+
+    expect(registerTool).toHaveBeenCalledTimes(1);
+    expect(legacyRegister).not.toHaveBeenCalled();
+    expect(window.__portfolioTools).toBeUndefined();
+  });
+
+  it('document.modelContextで登録できない場合はnavigator.modelContextを使う', async () => {
+    Object.defineProperty(document, 'modelContext', {
+      configurable: true,
+      value: {},
+    });
+    const registerTool = vi.fn();
+    navigator.modelContext = { registerTool };
+
+    await registerToolAdapter({ name: 'portfolio.test', invoke: vi.fn() });
+
+    expect(registerTool).toHaveBeenCalledTimes(1);
+    expect(window.__portfolioTools).toBeUndefined();
+  });
+
   it('navigator.modelContextがある場合はexecuteに変換して標準registryへ登録する', async () => {
     const invoke = vi.fn().mockReturnValue('ok');
     const registerTool = vi.fn();
-    Object.defineProperty(navigator, 'modelContext', {
-      configurable: true,
-      value: {
-        registerTool,
-      },
-    });
+    navigator.modelContext = { registerTool };
 
     await registerToolAdapter({
       name: 'portfolio.test',
@@ -167,6 +201,23 @@ describe('registerTool', () => {
     expect(invoke).toHaveBeenCalledWith({ query: 'PWA' });
     expect(window.__portfolioTools).toBeUndefined();
   });
+
+  it.each([undefined, {}])(
+    'window.webMCPが%jで登録できない場合はnavigator.webMCPを使う',
+    async (webMCP) => {
+      Object.defineProperty(window, 'webMCP', {
+        configurable: true,
+        value: webMCP,
+      });
+      const registerTool = vi.fn();
+      navigator.webMCP = { registerTool };
+
+      await registerToolAdapter({ name: 'portfolio.test', invoke: vi.fn() });
+
+      expect(registerTool).toHaveBeenCalledTimes(1);
+      expect(window.__portfolioTools).toBeUndefined();
+    }
+  );
 
   it('WebMCPがない場合はwindow.__portfolioToolsにfallback登録する', async () => {
     const invoke = vi.fn();
