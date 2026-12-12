@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 test('original tone keeps both layers neutral and featured images load eagerly', async ({
   page,
@@ -129,30 +129,40 @@ test('foreground stays sharp while the expanded backdrop fills different aspect 
   }
 });
 
-test('NO IMAGE is static, decorative and keeps the same frame heights in both lists', async ({
+async function expectStaticFallback(frame: Locator) {
+  await frame.scrollIntoViewIfNeeded();
+  const label = frame.locator('.blog-thumbnail__fallback');
+  await expect(label).toBeVisible();
+  await expect(label).toHaveText('NO IMAGE');
+  await expect(label).toHaveAttribute('aria-hidden', 'true');
+  const height = await frame.evaluate((el) => ({
+    expected: parseFloat(
+      getComputedStyle(el).getPropertyValue('--thumbnail-height')
+    ),
+    actual: el.getBoundingClientRect().height,
+  }));
+  expect(height.actual).toBe(height.expected);
+  const first = await frame.screenshot();
+  await frame.page().waitForTimeout(150);
+  expect(await frame.screenshot()).toEqual(first);
+}
+
+test('missing images have a static, decorative fallback on regular and featured cards', async ({
   page,
 }) => {
-  for (const path of ['blog/', 'blog/2025/11/']) {
+  // Use published months with missing images regardless of the latest posts.
+  for (const [path, card] of [
+    ['blog/2026/10/', '.post-card:not(.post-card--featured)'],
+    ['blog/2025/11/', '.post-card--featured'],
+  ]) {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
-    const fallback = page.locator('.post-visual--fallback').first();
-    await fallback.scrollIntoViewIfNeeded();
-    await expect(fallback).toHaveText('NO IMAGE');
-    await expect(fallback.locator('.blog-thumbnail__fallback')).toHaveAttribute(
-      'aria-hidden',
-      'true'
-    );
+    const fallback = page
+      .locator(card)
+      .locator('.post-visual--fallback')
+      .first();
+    await expectStaticFallback(fallback);
     await expect(fallback.locator('img')).toHaveCount(0);
-    const height = await fallback.evaluate((el) => ({
-      expected: parseFloat(
-        getComputedStyle(el).getPropertyValue('--thumbnail-height')
-      ),
-      actual: el.getBoundingClientRect().height,
-    }));
-    expect(height.actual).toBe(height.expected);
-    const first = await fallback.screenshot();
-    await page.waitForTimeout(150);
-    expect(await fallback.screenshot()).toEqual(first);
   }
 });
 
@@ -162,7 +172,7 @@ test('failed images hide both layers without changing height and recover on a la
   await page.route('**/assets/blog/**', (route) => route.abort());
   await page.goto('blog/');
   const frame = page.locator('blog-thumbnail').first();
-  await expect(frame.locator('.blog-thumbnail__fallback')).toBeVisible();
+  await expectStaticFallback(frame);
   await expect(frame.locator('.blog-thumbnail__image')).toBeHidden();
   await expect(frame.locator('.blog-thumbnail__backdrop')).toBeHidden();
   const failedHeight = (await frame.boundingBox())!.height;
@@ -196,6 +206,7 @@ test.describe('thumbnails without JavaScript', () => {
   }) => {
     await page.goto('blog/');
     await expect(page.locator('.blog-thumbnail__image').first()).toBeVisible();
+    await page.goto('blog/2025/11/');
     const missing = page.locator('.post-visual--fallback').first();
     await expect(missing).toHaveText('NO IMAGE');
   });

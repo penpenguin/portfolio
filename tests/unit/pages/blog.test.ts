@@ -136,13 +136,20 @@ describe('ブログ機能', () => {
       '../../../src/pages/blog/[year]/[month]/index.astro'
     );
 
-    expect(index).not.toMatch(/<div class="empty-icon">\.\.\.<\/div>/);
-    expect(archivePage).not.toMatch(/<div class="empty-icon">\.\.\.<\/div>/);
-    expect(index).toMatch(
-      /<div class="empty-icon" aria-hidden="true">[\s\S]*<svg/
+    for (const source of [index, archivePage]) {
+      expect(source).not.toMatch(/<div class="empty-icon">\.\.\.<\/div>/);
+      expect(source).toMatch(
+        /<div class="empty-icon">\s*<svg\b[^>]*aria-hidden="true"/
+      );
+    }
+  });
+
+  it('記事のタグを名前付きリストとして示す', () => {
+    const detailPage = load(
+      '../../../src/pages/blog/[year]/[month]/[slug].astro'
     );
-    expect(archivePage).toMatch(
-      /<div class="empty-icon" aria-hidden="true">[\s\S]*<svg/
+    expect(detailPage).toContain(
+      '<ul class="pill-list tag-list" aria-label="Tags">'
     );
   });
 

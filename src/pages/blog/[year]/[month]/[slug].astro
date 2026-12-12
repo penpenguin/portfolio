@@ -51,9 +51,7 @@ const heroClass = heroImage
     <header class="article-header">
       <div class="container">
         <p class="breadcrumb">
-          <Link href="/blog" class="btn btn-glass">
-            ← ブログ一覧に戻る
-          </Link>
+          <Link href="/blog" class="btn btn-glass"> ← ブログ一覧に戻る </Link>
           <span class="sr-only"> / {title}</span>
         </p>
 
@@ -82,13 +80,13 @@ const heroClass = heroImage
             </p>
 
             {tags && (
-              <div class="pill-list tag-list" aria-label="Tags">
+              <ul class="pill-list tag-list" aria-label="Tags">
                 {tags.map((tag: string) => (
-                  <span class="tag" data-pagefind-filter="tag">
+                  <li class="tag" data-pagefind-filter="tag">
                     {tag}
-                  </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
 
@@ -134,9 +132,7 @@ const heroClass = heroImage
             </div>
           </aside>
         )}
-        <Link href="/blog" class="btn btn-glass">
-          ← ブログ一覧に戻る
-        </Link>
+        <Link href="/blog" class="btn btn-glass"> ← ブログ一覧に戻る </Link>
       </div>
     </footer>
   </article>
@@ -260,9 +256,6 @@ const heroClass = heroImage
     padding: var(--space-2xs) var(--space-xs);
     border-radius: var(--radius-sm);
     border: 1px solid var(--glass-border);
-  }
-
-  .tag-list {
   }
 
   .tag {

@@ -211,6 +211,7 @@ const navItems = baseNavItems.map((item) => {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    /* biome-ignore lint/suspicious/noDuplicateProperties: Keep the vh fallback for browsers without svh. */
     min-height: 100svh;
   }
 

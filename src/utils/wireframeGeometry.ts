@@ -3,7 +3,12 @@ import { createStaffShells, type StaffPetal } from './wireframeStaffShells';
 export type Point3 = readonly [number, number, number];
 export type LineKind = 'outline' | 'component' | 'detail';
 export type DevicePart =
-  'head' | 'neck' | 'shaft' | 'pommel' | 'cooling' | 'wiring';
+  | 'head'
+  | 'neck'
+  | 'shaft'
+  | 'pommel'
+  | 'cooling'
+  | 'wiring';
 export type DeviceEdge = Readonly<{
   a: Point3;
   b: Point3;
@@ -140,8 +145,11 @@ export function createDeviceModel() {
   ) {
     const rings = sections.map(([radius, y]) => ring(radius, y));
     for (const points of rings) trace(points, kind, true);
-    for (let row = 1; row < rings.length; row++)
-      rings[row].forEach((point, i) => line(rings[row - 1][i], point, kind));
+    for (let row = 1; row < rings.length; row++) {
+      for (const [i, point] of rings[row].entries()) {
+        line(rings[row - 1][i], point, kind);
+      }
+    }
   }
   function plate(
     points: Point3[],
@@ -153,7 +161,7 @@ export function createDeviceModel() {
     );
     trace(points, kind, true);
     trace(back, 'detail', true);
-    points.forEach((p, i) => line(p, back[i], kind));
+    for (const [i, p] of points.entries()) line(p, back[i], kind);
   }
 
   function shaft() {
@@ -319,15 +327,15 @@ export function createDeviceModel() {
       inkPetal(petal, 'rib', () => {
         if (petal.layer !== 'inner') {
           trace(petal.spine, 'detail');
-          petal.ribs.forEach((rib) =>
+          for (const rib of petal.ribs) {
             trace(
               rib.filter(
                 (_, i) =>
                   petal.parameters[i] >= 0.2 && petal.parameters[i] <= 0.5
               ),
               'detail'
-            )
-          );
+            );
+          }
           const fork = petal.anchors[0];
           trace([fork.backLeft, ...fork.ribs, fork.backRight], 'detail');
         }
@@ -360,7 +368,7 @@ export function createDeviceModel() {
       const lower = path.map(([x, y, z]): Point3 => [x, y - 0.07, z]);
       trace(path);
       trace(lower);
-      path.forEach((point, j) => line(point, lower[j]));
+      for (const [j, point] of path.entries()) line(point, lower[j]);
       line(outer[i].mount, path[1]);
       line(outer[i + 1].mount, path[2]);
     }
@@ -438,7 +446,8 @@ export function createDeviceModel() {
       [0.235, 3.62],
       [0.12, 3.93],
     ]);
-    ring(0.235, 0.5).forEach((p, i) => line(p, ring(0.32, 0.5)[i]));
+    const outerRing = ring(0.32, 0.5);
+    for (const [i, p] of ring(0.235, 0.5).entries()) line(p, outerRing[i]);
     // Two staggered pin groups form a mechanical pistil around an open centre.
     const cap = ring(0.12, 3.93);
     const heights = [4.23, 4.18, 4.31, 4.22, 4.28, 4.16, 4.25, 4.19, 4.27];

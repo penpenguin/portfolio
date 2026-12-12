@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   mountWireframeDevice,
@@ -74,7 +74,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanups.forEach((cleanup) => cleanup());
+  for (const cleanup of cleanups) cleanup();
   document.body.replaceChildren();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -99,7 +99,7 @@ function tick(elapsed: number) {
   now += elapsed;
   const pending = [...frames.values()];
   frames.clear();
-  pending.forEach((callback) => callback(now));
+  for (const callback of pending) callback(now);
 }
 
 describe('wireframe device lifecycle', () => {

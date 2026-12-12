@@ -128,7 +128,9 @@ describe('wireframe device projection', () => {
         (fit.centerY - q.y) / fit.scale,
         q.depth,
       ];
-      actual.forEach((n, i) => expect(n).toBeCloseTo(expected[i], 10));
+      for (const [i, n] of actual.entries()) {
+        expect(n).toBeCloseTo(expected[i], 10);
+      }
     }
   });
 
