@@ -33,7 +33,7 @@
 ## Testing Guidelines
 
 - Follow Takuto Wada’s TDD loop: write the smallest failing Vitest spec, get it green, then refactor.
-- Add Vitest plus jsdom (`npm install -D vitest jsdom @testing-library/dom`) and place specs under `tests/unit/`, mirroring the source area they cover.
+- Use Vitest with the default Node environment. Mark DOM tests with `// @vitest-environment happy-dom`. Place specs under `tests/unit/`, mirroring the source area they cover.
 - Keep fixtures lightweight; extract shared ones to `tests/fixtures/` only when duplication appears.
 - Include `npm run check` inside the red-green cycle to surface schema drift early.
 
