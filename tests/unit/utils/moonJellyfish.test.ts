@@ -162,4 +162,100 @@ describe('moon jellyfish', () => {
     };
     expect(armRoots(0)).toEqual(armRoots(3000));
   });
+
+  it.each([0, 800])(
+    'branches each radial canal again towards distinct rim points at %i ms',
+    (ms) => {
+      const { curves } = createJellyfish(ms);
+      const canals = curves.filter((c) => c.part === 'canal');
+      const branches = curves.filter((c) => c.part === 'branch');
+      const rim = new Set(
+        curves.filter((c) => c.part === 'rim').flatMap((c) => c.points)
+      );
+      expect(branches.length).toBe(2 * canals.length);
+      for (const canal of canals) {
+        const forks = branches.filter((c) =>
+          canal.points.includes(c.points[0])
+        );
+        expect(forks).toHaveLength(2);
+        expect(
+          forks.every((c) => c.kind === 'detail' && rim.has(c.points.at(-1)!))
+        ).toBe(true);
+      }
+      const ends = [...canals, ...branches].map((c) => c.points.at(-1));
+      expect(new Set(ends).size).toBe(ends.length);
+    }
+  );
+
+  it('alternates the longer fringe with finer, shorter tentacles around the entire rim', () => {
+    const { curves } = createJellyfish(0);
+    const roots = curves
+      .filter((c) => c.part === 'rim')
+      .flatMap((c) => c.points.slice(0, -1));
+    const fringe = curves.filter((c) => c.part === 'tentacle');
+    expect(fringe).toHaveLength(roots.length);
+    for (const [index, { points, kind }] of fringe.entries()) {
+      expect(points[0]).toBe(roots[index]);
+      expect(kind).toBe(index % 2 === 0 ? 'component' : 'detail');
+      if (index % 2 === 1)
+        expect(points.at(-1)![1] - points[0][1]).toBeLessThan(16);
+    }
+  });
+
+  it('layers fine pleats between the two edges of each twisting arm', () => {
+    const { curves } = createJellyfish(1200);
+    for (const { points } of curves.filter((c) => c.part === 'arm')) {
+      const folds = curves.filter(
+        (c) => c.part === 'fold' && c.points[0] === points[0]
+      );
+      expect(folds.filter((c) => c.kind === 'component')).toHaveLength(2);
+      const pleats = folds.filter((c) => c.kind === 'detail');
+      expect(pleats.length).toBeGreaterThanOrEqual(6);
+      const midpoints = pleats.map((c) =>
+        c.points[(points.length - 1) / 2].join(',')
+      );
+      expect(new Set(midpoints).size).toBe(pleats.length);
+      for (const pleat of pleats)
+        expect(pleat.points.at(-1)).toBe(points.at(-1));
+    }
+  });
+
+  it.each([0, 800])(
+    'traces light contours around the bell at different heights at %i ms',
+    (ms) => {
+      const { curves } = createJellyfish(ms);
+      const meridians = curves.filter((c) => c.part === 'bell');
+      const contours = curves.filter((c) => c.part === 'contour');
+      const starts = contours.filter((c) =>
+        meridians[0].points.includes(c.points[0])
+      );
+      expect(starts.length).toBeGreaterThanOrEqual(2);
+      for (const start of starts) {
+        let point = start.points[0];
+        for (const meridian of meridians) {
+          expect(meridian.points).toContain(point);
+          const arc = contours.find((c) => c.points[0] === point)!;
+          expect(arc.kind).toBe('detail');
+          point = arc.points.at(-1)!;
+        }
+        expect(point).toBe(start.points[0]);
+      }
+    }
+  );
+
+  it('gives each of the four loops a lighter closed inner trace', () => {
+    const { curves } = createJellyfish(800);
+    const loops = curves.filter((c) => c.part === 'loop');
+    const insets = curves.filter((c) => c.part === 'inset');
+    expect(insets).toHaveLength(loops.length);
+    for (const [i, inner] of insets.entries()) {
+      expect(inner.points[0]).toBe(inner.points.at(-1));
+      expect(inner.kind).toBe('detail');
+      const span = (points: typeof inner.points) =>
+        Math.hypot(
+          ...points[0].map((v, k) => v - points[(points.length - 1) / 2][k])
+        );
+      expect(span(inner.points)).toBeLessThan(span(loops[i].points));
+    }
+  });
 });

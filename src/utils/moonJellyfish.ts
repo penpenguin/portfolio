@@ -6,10 +6,13 @@ type Curve = {
     | 'lip'
     | 'bell'
     | 'loop'
+    | 'inset'
     | 'arm'
     | 'tentacle'
     | 'fold'
-    | 'canal';
+    | 'canal'
+    | 'branch'
+    | 'contour';
   kind: 'outline' | 'component' | 'detail';
   points: Point3[];
 };
@@ -17,6 +20,7 @@ type Curve = {
 const tau = 2 * Math.PI;
 const sectors = 16;
 const steps = 12;
+const foldOffsets = [-1, -0.83, -0.6, -0.31, 0.31, 0.6, 0.83, 1];
 const armLengths = [132, 143, 122, 135];
 const beat = 3000;
 export const swimPeriodMs = beat * 4;
@@ -87,51 +91,105 @@ function addBell(curves: Curve[], { pitch, pulse }: Pose) {
     return points;
   }
   const apex = bell(0, 0);
-  for (let i = 0; i < sectors; i++) {
+  const meridians = Array.from({ length: sectors }, (_, i) => {
+    const points = sample(32, (t) => bell((tau * i) / sectors, t));
+    points[0] = apex;
+    points[points.length - 1] = rim[i * steps];
+    return points;
+  });
+  for (const [i, meridian] of meridians.entries()) {
     const points = sector(rim, i);
     curves.push({ part: 'rim', kind: 'outline', points });
     curves.push({ part: 'lip', kind: 'component', points: sector(lip, i) });
-    const meridian = sample(32, (t) => bell((tau * i) / sectors, t));
-    meridian[0] = apex;
-    meridian[meridian.length - 1] = points[0];
     curves.push({
       part: 'bell',
       kind: i % 2 === 0 ? 'component' : 'detail',
       points: meridian,
     });
-    for (const sign of [-1, 1]) {
-      const split = 3 / 8;
-      const fork = sample(24, (t) => {
-        const offset =
-          Math.sin((Math.PI * t) / 2) / 3 + 0.045 * Math.sin(3 * Math.PI * t);
-        const angle = (tau * (i + sign * offset)) / sectors;
-        return bell(angle, split + (1 - split) * t);
-      });
-      fork[0] = meridian[(meridian.length - 1) * split];
-      fork[fork.length - 1] =
-        rim[(i * steps + (sign * steps) / 3 + rim.length) % rim.length];
-      curves.push({ part: 'canal', kind: 'detail', points: fork });
+    // Follow the dome and the tighter scallops beside its lip.
+    for (const level of [12, 22, 29, 31]) {
+      const arc = sample(steps, (t) =>
+        bell((tau * (i + t)) / sectors, level / (meridian.length - 1))
+      );
+      arc[0] = meridian[level];
+      arc[arc.length - 1] = meridians[(i + 1) % sectors][level];
+      curves.push({ part: 'contour', kind: 'detail', points: arc });
     }
+    addCanals(curves, bell, rim, meridian, i);
   }
   return rim;
+}
+
+function addCanals(
+  curves: Curve[],
+  bell: (angle: number, t: number) => Point3,
+  rim: Point3[],
+  meridian: Point3[],
+  i: number
+) {
+  for (const sign of [-1, 1]) {
+    const split = 3 / 8;
+    const canalPoint = (t: number, spread = 0) => {
+      const offset =
+        Math.sin((Math.PI * t) / 2) / 3 +
+        0.045 * Math.sin(3 * Math.PI * t) +
+        spread;
+      const angle = (tau * (i + sign * offset)) / sectors;
+      return bell(angle, split + (1 - split) * t);
+    };
+    const rimAt = (offset: number) =>
+      rim[(i * steps + sign * offset + rim.length) % rim.length];
+    const fork = sample(24, canalPoint);
+    fork[0] = meridian[(meridian.length - 1) * split];
+    fork[fork.length - 1] = rimAt(steps / 3);
+    curves.push({ part: 'canal', kind: 'detail', points: fork });
+
+    // Stagger the two finer branches so they fan out along the bell surface.
+    for (const [start, end] of [
+      [8, 2],
+      [13, 5],
+    ]) {
+      const from = start / (fork.length - 1);
+      const branch = sample(12, (t) =>
+        canalPoint(
+          from + (1 - from) * t,
+          (end / steps - 1 / 3) * Math.sin((Math.PI * t) / 2)
+        )
+      );
+      branch[0] = fork[start];
+      branch[branch.length - 1] = rimAt(end);
+      curves.push({ part: 'branch', kind: 'detail', points: branch });
+    }
+  }
+}
+
+function traceLoop(angle: number, pulse: number, scale: number) {
+  const loop = sample(48, (t) => {
+    const theta = t * tau;
+    const r =
+      27 + 14 * scale * Math.cos(theta) + 4 * scale * Math.cos(2 * theta);
+    const tangent = 15 * scale * Math.sin(theta);
+    const [x, y, z] = polar(
+      angle,
+      r * (1 - 0.1 * pulse),
+      -40 + 0.18 * r - 6 * pulse
+    );
+    return [x - tangent * Math.sin(angle), y, z + tangent * Math.cos(angle)];
+  });
+  loop[loop.length - 1] = loop[0];
+  return loop;
 }
 
 function addOralArms(curves: Curve[], { pulse, phase, ms, drift, lift }: Pose) {
   for (let i = 0; i < armLengths.length; i++) {
     const angle = 0.47 + (i * tau) / 4;
-    const loop = sample(48, (t) => {
-      const theta = t * tau;
-      const r = 27 + 14 * Math.cos(theta) + 4 * Math.cos(2 * theta);
-      const tangent = 15 * Math.sin(theta);
-      const [x, y, z] = polar(
-        angle,
-        r * (1 - 0.1 * pulse),
-        -40 + 0.18 * r - 6 * pulse
-      );
-      return [x - tangent * Math.sin(angle), y, z + tangent * Math.cos(angle)];
-    });
-    loop[loop.length - 1] = loop[0];
+    const loop = traceLoop(angle, pulse, 1);
     curves.push({ part: 'loop', kind: 'component', points: loop });
+    curves.push({
+      part: 'inset',
+      kind: 'detail',
+      points: traceLoop(angle, pulse, 0.72),
+    });
 
     const root = loop[(loop.length - 1) / 2];
     const rootRadius = Math.hypot(root[0], root[2]);
@@ -155,7 +213,7 @@ function addOralArms(curves: Curve[], { pulse, phase, ms, drift, lift }: Pose) {
     });
     curves.push({ part: 'arm', kind: 'detail', points });
     // A twisted ribbon with softer secondary folds along the inner surface.
-    for (const side of [-1, -0.6, 0.6, 1]) {
+    for (const side of foldOffsets) {
       const edge = points.map((p, j): Point3 => {
         if (j === 0 || j === points.length - 1) return p;
         const t = j / (points.length - 1);
@@ -190,22 +248,31 @@ function addTentacles(
   rim: Point3[],
   { pulse, phase, ms, drift, lift }: Pose
 ) {
-  for (let i = 0; i < rim.length; i += 2) {
+  for (let i = 0; i < rim.length; i++) {
+    const fine = i % 2 === 1;
     const angle = (tau * i) / rim.length;
     const [x, y, z] = rim[i];
     const length = 16 + 5 * Math.sin(i * 2.3) + 3 * Math.cos(8 * angle);
+    const reach = fine ? 0.58 : 1;
     const offset = angle * 3 + 1.3 * Math.sin(i * 1.15);
-    const points = sample(10, (t) => [
-      x +
-        t *
-          ((3 + 7 * pulse) * Math.cos(angle) +
-            2.7 * Math.sin(6 * t + offset - phase) +
-            4 * Math.sin(drift - 2 * t)),
-      y + length * t + lift - ascent(ms - 160 * t),
-      z + t * (2 * Math.sin(angle) + 2 * Math.sin(4 * t + offset - phase)),
-    ]);
+    const points = sample(fine ? 6 : 10, (s) => {
+      const t = s * reach;
+      return [
+        x +
+          t *
+            ((3 + 7 * pulse) * Math.cos(angle) +
+              2.7 * Math.sin(6 * t + offset - phase) +
+              4 * Math.sin(drift - 2 * t)),
+        y + length * t + lift - ascent(ms - 160 * t),
+        z + t * (2 * Math.sin(angle) + 2 * Math.sin(4 * t + offset - phase)),
+      ];
+    });
     points[0] = rim[i];
-    curves.push({ part: 'tentacle', kind: 'component', points });
+    curves.push({
+      part: 'tentacle',
+      kind: fine ? 'detail' : 'component',
+      points,
+    });
   }
 }
 
