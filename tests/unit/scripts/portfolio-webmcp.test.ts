@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createPortfolioTools,
@@ -56,6 +56,7 @@ beforeEach(() => {
   vi.unstubAllGlobals();
   delete window.webMCP;
   delete navigator.webMCP;
+  delete document.modelContext;
   delete navigator.modelContext;
   delete window.__portfolioTools;
 });
@@ -83,6 +84,23 @@ describe('initializePortfolioTools', () => {
 });
 
 describe('registerTool', () => {
+  it('document.modelContextだけがある場合も登録したツールから検索できる', async () => {
+    const registerTool = vi.fn();
+    document.modelContext = { registerTool };
+    const search = createPortfolioTools(index).find(
+      (tool) => tool.name === 'portfolio.search_content'
+    );
+    assert.isDefined(search);
+
+    await registerToolAdapter(search);
+
+    expect(registerTool).toHaveBeenCalledTimes(1);
+    const [tool] = registerTool.mock.calls[0];
+    expect(tool.name).toBe('portfolio.search_content');
+    expect(await tool.execute({ query: 'PWA' })).toEqual([index.projects[0]]);
+    expect(window.__portfolioTools).toBeUndefined();
+  });
+
   it('navigator.modelContextがある場合はexecuteに変換して標準registryへ登録する', async () => {
     const invoke = vi.fn().mockReturnValue('ok');
     const registerTool = vi.fn();

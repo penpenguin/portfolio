@@ -49,6 +49,10 @@ interface ModelContextRegistry {
 }
 
 declare global {
+  interface Document {
+    modelContext?: ModelContextRegistry;
+  }
+
   interface Window {
     webMCP?: WebMCPRegistry;
     __portfolioTools?: PortfolioToolsRegistry;
@@ -63,8 +67,10 @@ declare global {
 let registrationPromise: Promise<void> | null = null;
 
 export async function registerTool(tool: ToolDefinition): Promise<void> {
-  if (navigator.modelContext?.registerTool) {
-    await navigator.modelContext.registerTool(toModelContextTool(tool));
+  const modelContext = document.modelContext ?? navigator.modelContext;
+
+  if (modelContext?.registerTool) {
+    await modelContext.registerTool(toModelContextTool(tool));
     return;
   }
 
