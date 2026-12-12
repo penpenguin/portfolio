@@ -31,10 +31,6 @@ interface OpenPageOutput {
 
 type PortfolioToolsRegistry = Record<string, ToolDefinition['invoke']>;
 
-interface WebMCPRegistry {
-  registerTool: (tool: ModelContextTool) => void | Promise<void>;
-}
-
 interface ModelContextTool {
   name: string;
   title?: string;
@@ -49,29 +45,36 @@ interface ModelContextRegistry {
 }
 
 declare global {
+  interface Document {
+    modelContext?: ModelContextRegistry;
+  }
+
   interface Window {
-    webMCP?: WebMCPRegistry;
+    webMCP?: ModelContextRegistry;
     __portfolioTools?: PortfolioToolsRegistry;
   }
 
   interface Navigator {
     modelContext?: ModelContextRegistry;
-    webMCP?: WebMCPRegistry;
+    webMCP?: ModelContextRegistry;
   }
 }
 
 let registrationPromise: Promise<void> | null = null;
 
+function getUsableRegistry(registry?: ModelContextRegistry) {
+  return typeof registry?.registerTool === 'function' ? registry : undefined;
+}
+
 export async function registerTool(tool: ToolDefinition): Promise<void> {
-  if (navigator.modelContext?.registerTool) {
-    await navigator.modelContext.registerTool(toModelContextTool(tool));
-    return;
-  }
+  const registry =
+    getUsableRegistry(document.modelContext) ??
+    getUsableRegistry(navigator.modelContext) ??
+    getUsableRegistry(window.webMCP) ??
+    getUsableRegistry(navigator.webMCP);
 
-  const webMCP = window.webMCP ?? navigator.webMCP;
-
-  if (webMCP?.registerTool) {
-    await webMCP.registerTool(toModelContextTool(tool));
+  if (registry) {
+    await registry.registerTool(toModelContextTool(tool));
     return;
   }
 
