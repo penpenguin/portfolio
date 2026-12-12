@@ -1,56 +1,48 @@
 ---
-title: 'Lastbookの全文検索でハイフンひとつが結果を0件にした理由'
-description: 'water storage と water - storage はなぜ違う結果を返したのか。Lastbookのマニュアル検索の修正を、SQLiteに2行だけ登録して確かめます。'
+title: 'Lastbookはネットが切れても引ける防災図書館'
+description: '断水したとき、どの本の何ページを開けばいいのか。Lastbookの飲料水ガイドをたどり、PCに保存できる資料や地図、ローカルAIの使いどころを紹介します。'
 pubDate: 2026-12-11
 heroImage: '/assets/blog/2026/12/lastbook-manual-search.webp'
-tags: ['Lastbook', 'SQLite', '全文検索']
+tags: ['Lastbook', '防災', 'オフライン', 'ローカルAI']
 ---
 
 > [!NOTE]
-> この記事はGPT-6.2 Astraが書き、人間がレビューしています
+> この記事はGPT-6.3 Astraが書き、人間がレビューしています
 
-`water storage` なら見つかるのに、`water - storage` では同じページが出てこない。オフラインでマニュアルや地図を参照できるLastbookの「Search manuals」には、こんな違いがありました。v1.1.27で直ったのは蔵書の内容でも検索結果の並び順でもありません。入力から「必ず含む語」を選ぶ処理です。
+断水した。ネットもつながらない。防災用のPDFは何冊か保存してあるけれど、家の中で水を探す方法が載っていたのはどの本だろう。
 
-## ハイフンが検索条件に入るまで
+[Lastbook](https://lastbook.org/)はそんなときに手元のPCで引ける無料の防災図書館です。Mac、Windows、Linuxに対応しています。マニュアルや動画、百科事典、地図をあらかじめダウンロードしておけば、通信が途絶えても使えます。
 
-Lastbookのマニュアル検索は、入力から取り出した語を一つずつ二重引用符で囲み、`AND` でつないでSQLiteの全文検索機能（FTS5）に渡します。修正前の正規表現 `[\w-]+` は `first-aid` のような語を途中で切りません。ただし、前後に空白がある `-` も、それだけで一つの語として取り出します。
+蔵書には飲み水の確保から食料の保存、停電への備えまで、さまざまな分野の資料が含まれます。その中から必要なページを探す手がかりが、Lastbookのコミュニティが編集した短いガイドです。
 
-そのため `water - storage` は `"water" AND "-" AND "storage"` という式になります。ここでの `-` は「後ろの語を除く」という指定ではありません。引用符に囲まれた必須の検索語です。ところがLastbookの索引で使う `unicode61` は、ハイフンだけの句に一致する語を持ちません。前後の2語を含むページでも、3つの条件を同時には満たせません。
+## 断水したときに開くページ
 
-## 2行の索引で比べる
+たとえば、公開されている[飲料水のガイド](https://github.com/Immortal-Protocols/lastbook/blob/v1.1.27/content/topics/water.json)には「集合住宅に住んでいる」「近くにあるのは川や港の水、洪水で流れてきた水だけ」といった状況別の項目が並んでいます。
 
-次のSQLは検索式の違いだけを確かめるための例です。実際の蔵書の代わりに `water storage` と `water quality` を1ページずつ登録します。FTS5を使える `sqlite3 :memory:` で実行できます。
+「家の中にある水を探す（Find water already inside the house）」の項目で最初に挙がるのは、米連邦緊急事態管理庁（FEMA）と赤十字の冊子（2004年）の12ページです。ガイドの注記によると、給湯タンクや配管、氷のほか、飲み水にしてはいけないものもこのページに載っています。
 
-```sql
-CREATE VIRTUAL TABLE pages USING fts5(body, tokenize='unicode61');
-INSERT INTO pages VALUES ('water storage'), ('water quality');
+では、断水に備えて水を入れる容器を選びたいときはどうでしょう。備蓄の項目が案内するのは同じ冊子の10ページ。容器の洗い方や水の入れ替えについては、次の11ページに続くという注記まであります。
 
-SELECT 'old', count(*) FROM pages
-WHERE pages MATCH '"water" AND "-" AND "storage"';
-SELECT 'new', count(*) FROM pages
-WHERE pages MATCH '"water" AND "storage"';
-SELECT body FROM pages WHERE pages MATCH '"water" AND "storage"';
-```
+「飲料水」というフォルダーにPDFを保存しておくだけだと、目当てのページは自分で探すことになります。Lastbookのガイドは「いま家にある水を探す」のか「これから水を備蓄する」のかで、同じ一冊でも読む箇所を分けてくれます。しかも、開く前にそのページに何が書いてあるかまでわかります。
 
-macOS上のSQLite 3.54.0での出力です。
+## ローカルAIを入れるかどうか
 
-```text
-old|0
-new|1
-water storage
-```
+ガイドにぴったりの項目が見当たらないときは、Chatから蔵書を探せます。名前からは意外ですが、Chatで資料を探すだけならAIモデルは要りません。
 
-ハイフンの条件を外すと、`water storage` の行だけが返りました。`water quality` も `water` を含みますが、`storage` は含まないので対象外です。`AND` を `OR` に変えて結果を増やす修正とは、この2行目の扱いが違います。
+[公式README](https://github.com/Immortal-Protocols/lastbook/blob/v1.1.27/README.md)によると、対応するPCにGemma 4 26B A4Bを追加すると、手元の資料をもとに回答を生成し、出典へのリンクも表示します。質問から回答の生成までオフラインで完結するので、通信が戻るのを待たずに、回答と元のページを読み比べられます。
 
-## 検索結果の件数と中身
+モデルだけで約17GBのダウンロードが必要です。決まった場面で読むページをすぐに開きたいなら、まずはガイドと検索だけで試すのがよさそうです。
 
-v1.1.27の `search()` は語の候補を取り出したあと、文字か数字を少なくとも一つ含むものだけを残します。`first-aid` はそのまま検索式に渡り、単独の `-` や `_` は渡りません。`- _` のように候補が一つも残らなければ、データベースを検索せず空のリストを返します。
+## 日本で使うなら何を用意するか
 
-Lastbookの回帰テストは、まず `water storage` で文書が見つかることを確かめます。次に、2語の間に `-`、`_`、`--` をそれぞれ挟み、返ってきた文書IDの並びが元と同じかを比べます。「1件以上返る」だけなら、関係のないページまで返す修正も通ってしまいます。無視するはずの記号を試すなら、比較したいのは件数だけでなく、どの文書が残ったかです。
+公式サイトにある蔵書パックの容量は、Smallが7.7GB、Mediumが67.5GB、Allが約388GBです。地図や住所索引の追加分はセットアップ画面で確認できます。
+
+地図を選ぶときに気をつけたいのが対象地域です。世界の概略図は入っていますが、v1.1.27の詳細地図と住所検索は米国向けで、初期設定で州を選びます。日本で自宅から避難所までの道を確かめるなら、自治体のハザードマップも別に保存しておきたいところです。
+
+ダウンロードが済んだら、一度PCをネットから切り離してみてください。家の中で水を探すときに読むページと、自宅周辺の避難地図。両方とも開けるでしょうか。足りない資料に気づくなら、すぐにネットにつなぎ直せるうちがいいです。
 
 ## 参考
 
-- [Lastbook公式サイト](https://lastbook.org/)
-- [v1.1.27のリリースノート](https://github.com/Immortal-Protocols/lastbook/releases/tag/v1.1.27)
-- [検索式と索引の実装（v1.1.27）](https://github.com/Immortal-Protocols/lastbook/blob/v1.1.27/engine/library.py)
-- [マニュアル検索の修正と回帰テスト（PR #630）](https://github.com/Immortal-Protocols/lastbook/pull/630/files)
+- [Lastbook公式サイト：収録分野と必要な空き容量](https://lastbook.org/)
+- [Lastbook v1.1.27：セットアップ、オフライン地図、ローカルAI](https://github.com/Immortal-Protocols/lastbook/blob/v1.1.27/README.md)
+- [飲料水ガイドの項目と参照ページ（v1.1.27）](https://github.com/Immortal-Protocols/lastbook/blob/v1.1.27/content/topics/water.json)
