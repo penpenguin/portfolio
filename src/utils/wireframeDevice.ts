@@ -1,4 +1,4 @@
-import { createJellyfish, swimPeriodMs, type Point3 } from './moonJellyfish';
+import { createJellyfish, type Point3 } from './moonJellyfish';
 
 const styles = {
   outline: { width: 1.1, back: 0.58, front: 0.88 },
@@ -9,9 +9,8 @@ const maxStroke = styles.outline.width;
 const frame = 232;
 
 export function projectDevice(timeMs: number, width: number, height: number) {
-  const { curves, lift, drift } = createJellyfish(timeMs % swimPeriodMs);
+  const { curves, lift, drift, pitch } = createJellyfish(timeMs);
   // A fixed side view with just enough elevation to see both edges of the bell.
-  const pitch = 0.21 + 0.045 * Math.sin(drift);
   const tilt = -0.14 - 0.1 * Math.cos(drift);
   const sinPitch = Math.sin(pitch),
     cosPitch = Math.cos(pitch);

@@ -63,4 +63,36 @@ describe('moon jellyfish projection', () => {
       }
     }
   );
+
+  it('keeps fine radial lines inside the upper silhouette even at the steepest viewing angle', () => {
+    for (const ms of [0, 800, 3000, 3800, 9000]) {
+      const { curves } = createJellyfish(ms);
+      const paths = projectDevice(ms, 267, 258);
+      const top = (kind: 'outline' | 'detail') =>
+        Math.min(
+          ...paths.flatMap(({ points }, i) =>
+            curves[i].kind === kind ? points.map((p) => p.y) : []
+          )
+        );
+      expect(top('outline')).toBeLessThanOrEqual(top('detail') + 0.35);
+    }
+  });
+
+  it('moves continuously across the pulse and drift boundaries, including trailing tips', () => {
+    for (const ms of [800, 1200, 2200, 3000, swimPeriodMs]) {
+      const last = projectDevice(ms - 1, 267, 258);
+      const next = projectDevice(ms, 267, 258);
+      expect(
+        last.every(
+          ({ points, opacity }, i) =>
+            Math.abs(opacity - next[i].opacity) < 0.001 &&
+            points.every(
+              ({ x, y }, j) =>
+                Math.hypot(x - next[i].points[j].x, y - next[i].points[j].y) <
+                0.25
+            )
+        )
+      ).toBe(true);
+    }
+  });
 });

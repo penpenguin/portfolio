@@ -102,4 +102,64 @@ describe('moon jellyfish', () => {
       expect(reach(1900)).toBeLessThan(reach(800));
     }
   });
+
+  it('keeps the fine fringe irregular even when adjacent roots move together', () => {
+    const tips = (ms: number) =>
+      createJellyfish(ms)
+        .curves.filter((c) => c.part === 'tentacle')
+        .map(({ points }) => points.at(-1)![0] - points[0][0]);
+    const start = tips(0);
+    const velocities = tips(500).map((x, i) => x - start[i]);
+    const differences = velocities
+      .slice(1)
+      .map((v, i) => Math.abs(v - velocities[i]));
+    expect(differences.filter((d) => d > 0.6).length).toBeGreaterThan(
+      differences.length / 3
+    );
+  });
+  it('keeps the arms broad and folded, without separating the ridges from their roots', () => {
+    const { curves } = createJellyfish(800);
+    for (const { points } of curves.filter((c) => c.part === 'arm')) {
+      const folds = curves.filter(
+        (c) => c.part === 'fold' && c.points[0] === points[0]
+      );
+      expect(folds.length).toBeGreaterThan(2);
+      const spread = folds.flatMap((f) =>
+        f.points.map(([x, , z], i) =>
+          Math.hypot(x - points[i][0], z - points[i][2])
+        )
+      );
+      expect(Math.max(...spread)).toBeGreaterThan(10);
+    }
+  });
+
+  it('joins the branching canals to the rim and traces a second continuous line just inside it', () => {
+    const { curves } = createJellyfish(0);
+    const rim = new Set(
+      curves.filter((c) => c.part === 'rim').flatMap((c) => c.points)
+    );
+    for (const { points } of curves.filter((c) => c.part === 'canal')) {
+      expect(rim.has(points.at(-1)!)).toBe(true);
+    }
+    const lip = curves.filter((c) => c.part === 'lip');
+    expect(lip.length).toBeGreaterThan(0);
+    lip.forEach(({ points }, i) =>
+      expect(points.at(-1)).toBe(lip[(i + 1) % lip.length].points[0])
+    );
+  });
+  it('connects every arm to the bell interior and keeps its base still relative to the bell between beats', () => {
+    const armRoots = (ms: number) => {
+      const { curves } = createJellyfish(ms);
+      const loops = new Set(
+        curves.filter((c) => c.part === 'loop').flatMap((c) => c.points)
+      );
+      return curves
+        .filter((c) => c.part === 'arm')
+        .map(({ points }) => {
+          expect(loops.has(points[0])).toBe(true);
+          return points[0];
+        });
+    };
+    expect(armRoots(0)).toEqual(armRoots(3000));
+  });
 });
