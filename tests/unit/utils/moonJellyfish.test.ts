@@ -143,9 +143,9 @@ describe('moon jellyfish', () => {
     }
     const lip = curves.filter((c) => c.part === 'lip');
     expect(lip.length).toBeGreaterThan(0);
-    lip.forEach(({ points }, i) =>
-      expect(points.at(-1)).toBe(lip[(i + 1) % lip.length].points[0])
-    );
+    for (const [i, { points }] of lip.entries()) {
+      expect(points.at(-1)).toBe(lip[(i + 1) % lip.length].points[0]);
+    }
   });
   it('connects every arm to the bell interior and keeps its base still relative to the bell between beats', () => {
     const armRoots = (ms: number) => {

@@ -14,11 +14,12 @@
 - `npm run build` outputs the static production bundle into `dist/`.
 - `npm run preview` smoke-tests the built bundle; use it before merging deployment work.
 - `npm run check` runs `astro check` for types, content collections, and integration warnings.
-- `npm run lint` and `npm run format` run Prettier with the Astro plugin in verify or fix mode.
+- `npm run lint` runs Biome without writing files and fails on warnings or errors.
+- `npm run format` formats the supported project files in place with Biome.
 
 ## Coding Style & Naming Conventions
 
-- Prettier controls formatting (two-space indentation, trailing commas); rely on `npm run format` instead of manual tweaks.
+- Biome controls formatting (two spaces, single quotes in JavaScript, ES5 trailing commas). Use `npm run format` instead of manual tweaks.
 - Name Astro components with `PascalCase.astro`, utility modules with `camelCase.ts`, and exported helpers with action-oriented verbs.
 - Group imports by origin: Astro core, third-party packages, then local modules.
 
@@ -33,7 +34,7 @@
 ## Testing Guidelines
 
 - Follow Takuto Wada’s TDD loop: write the smallest failing Vitest spec, get it green, then refactor.
-- Add Vitest plus jsdom (`npm install -D vitest jsdom @testing-library/dom`) and place specs under `tests/unit/`, mirroring the source area they cover.
+- Use Vitest with the default Node environment. Mark DOM tests with `// @vitest-environment happy-dom`. Place specs under `tests/unit/`, mirroring the source area they cover.
 - Keep fixtures lightweight; extract shared ones to `tests/fixtures/` only when duplication appears.
 - Include `npm run check` inside the red-green cycle to surface schema drift early.
 

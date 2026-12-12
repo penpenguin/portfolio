@@ -127,7 +127,7 @@ test('the built Canvas follows contraction, glide and recovery through a complet
     window.stepDeviceFrame = (time) => {
       const pending = [...callbacks.values()];
       callbacks.clear();
-      pending.forEach((callback) => callback(time));
+      for (const callback of pending) callback(time);
     };
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });

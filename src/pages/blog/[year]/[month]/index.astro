@@ -42,9 +42,7 @@ const title = `${year}/${month}`;
         <p>月別アーカイブ</p>
       </header>
       <div class="archive-header">
-        <Link href="/blog" class="btn btn-glass">
-          ← ブログ一覧に戻る
-        </Link>
+        <Link href="/blog" class="btn btn-glass"> ← ブログ一覧に戻る </Link>
       </div>
       {posts.length > 0 ? (
         <div class="bento-grid blog-bento blog-bento--archive">
@@ -138,8 +136,8 @@ const title = `${year}/${month}`;
       ) : (
         <div class="bento-panel empty-state card-glass">
           <div class="empty-content">
-            <div class="empty-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
                 <path
                   d="M7 4.5h7l3 3v12H7v-15Z"
                   fill="none"

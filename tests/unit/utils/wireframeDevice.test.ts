@@ -19,9 +19,9 @@ describe('moon jellyfish projection', () => {
       rear = rim[rim.length - 4];
     expect(front.opacity).toBeGreaterThan(rear.opacity);
     expect(front.points[0].y).toBeGreaterThan(rear.points.at(-1)!.y);
-    paths.forEach(({ points }, i) =>
-      expect(points.length).toBe(curves[i].points.length)
-    );
+    for (const [i, { points }] of paths.entries()) {
+      expect(points).toHaveLength(curves[i].points.length);
+    }
   });
 
   it('loops after four different strokes and never refits while the bell closes', () => {
@@ -58,7 +58,7 @@ describe('moon jellyfish projection', () => {
                   Math.min(x, width - x, y, height - y) >= p.width / 2
               )
           ),
-          'at ' + ms + 'ms'
+          `at ${ms}ms`
         ).toBe(true);
       }
     }
