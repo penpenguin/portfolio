@@ -4,10 +4,7 @@ import {
   mountWireframeDevice,
   type DeviceSession,
 } from '../../../src/scripts/wireframeDevice';
-import {
-  initialSpinPhase,
-  projectDevice,
-} from '../../../src/utils/wireframeDevice';
+import { projectDevice } from '../../../src/utils/wireframeDevice';
 
 let frames: Map<number, FrameRequestCallback>;
 let serial: number;
@@ -81,7 +78,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function mount(session: DeviceSession = { spinPhase: initialSpinPhase }) {
+function mount(session: DeviceSession = { swimTimeMs: 0 }) {
   const root = document.createElement('div');
   root.innerHTML =
     '<button data-device-stage disabled><svg></svg><canvas></canvas></button>';
@@ -103,23 +100,23 @@ function tick(elapsed: number) {
 }
 
 describe('wireframe device lifecycle', () => {
-  it('describes the staff controls without replacing Canvas or SVG children', () => {
+  it('describes the jellyfish controls without replacing Canvas or SVG children', () => {
     const { button } = mount();
     expect(button.getAttribute('aria-description')).toBe(
-      '機械蓮を持つ線画の制御杖。クリック、Enter、Spaceで回転を停止・再開できます。'
+      '泳ぐミズクラゲの線画。クリック、Enter、Spaceで動きを停止・再開できます。'
     );
     expect(button.querySelector('canvas')).not.toBeNull();
     expect(button.querySelector('svg')).not.toBeNull();
   });
 
-  it('holds the displayed angle when paused between scheduled draws', () => {
+  it('holds the displayed swim time when paused between scheduled draws', () => {
     const { session, button } = mount();
     intersect(true);
     tick(0);
     tick(16);
     context.moveTo.mockClear();
     button.click();
-    const expected = projectDevice(session.spinPhase, 240, 180)[0].from;
+    const expected = projectDevice(session.swimTimeMs, 240, 180)[0].points[0];
     expect(context.moveTo.mock.calls[0]).toEqual([expected.x, expected.y]);
     expect(frames.size).toBe(0);
   });
@@ -132,7 +129,7 @@ describe('wireframe device lifecycle', () => {
       tick(0);
       const firstDraws = context.clearRect.mock.calls.length;
       for (let i = 0; i < refreshRate; i++) tick(1000 / refreshRate);
-      expect(session.spinPhase).toBeCloseTo(initialSpinPhase + Math.PI / 8);
+      expect(session.swimTimeMs).toBeCloseTo(1000);
       expect(
         context.clearRect.mock.calls.length - firstDraws
       ).toBeGreaterThanOrEqual(29);
@@ -143,15 +140,15 @@ describe('wireframe device lifecycle', () => {
       button.click();
       expect(button.querySelector('canvas')).not.toBeNull();
       expect(button.querySelector('svg')).not.toBeNull();
-      expect(button.getAttribute('aria-label')).toBe('回転を再生');
+      expect(button.getAttribute('aria-label')).toBe('クラゲの動きを再生');
       expect(frames.size).toBe(0);
-      const pausedAngle = session.spinPhase;
+      const pausedTime = session.swimTimeMs;
       tick(10000);
-      expect(session.spinPhase).toBe(pausedAngle);
+      expect(session.swimTimeMs).toBe(pausedTime);
       button.click();
       tick(0);
       tick(1000);
-      expect(session.spinPhase).toBeCloseTo(pausedAngle + Math.PI / 8);
+      expect(session.swimTimeMs).toBeCloseTo(pausedTime + 1000);
     }
   );
 
@@ -162,9 +159,9 @@ describe('wireframe device lifecycle', () => {
     const canvas = root.querySelector('canvas')!;
     expect([canvas.width, canvas.height]).toEqual([480, 360]);
     expect(context.setTransform).toHaveBeenLastCalledWith(2, 0, 0, 2, 0, 0);
-    const expected = projectDevice(session.spinPhase, 240, 180);
+    const expected = projectDevice(session.swimTimeMs, 240, 180);
     expect(context.moveTo.mock.calls.slice(-expected.length)).toEqual(
-      expected.map(({ from }) => [from.x, from.y])
+      expected.map(({ points }) => [points[0].x, points[0].y])
     );
     button.click();
     const draws = context.clearRect.mock.calls.length;
@@ -182,14 +179,14 @@ describe('wireframe device lifecycle', () => {
     tick(500);
     intersect(false);
     expect(frames.size).toBe(0);
-    const angle = session.spinPhase;
+    const time = session.swimTimeMs;
     const draws = context.clearRect.mock.calls.length;
     resize();
     tick(10000);
     expect(context.clearRect).toHaveBeenCalledTimes(draws);
     intersect(true);
     tick(0);
-    expect(session.spinPhase).toBe(angle);
+    expect(session.swimTimeMs).toBe(time);
     hidden = true;
     document.dispatchEvent(new Event('visibilitychange'));
     expect(frames.size).toBe(0);
@@ -197,7 +194,7 @@ describe('wireframe device lifecycle', () => {
     hidden = false;
     document.dispatchEvent(new Event('visibilitychange'));
     tick(0);
-    expect(session.spinPhase).toBe(angle);
+    expect(session.swimTimeMs).toBe(time);
     expect(frames.size).toBe(1);
   });
 
@@ -205,7 +202,7 @@ describe('wireframe device lifecycle', () => {
     motion.matches = true;
     const { button } = mount();
     intersect(true);
-    expect(button.getAttribute('aria-label')).toBe('回転を再生');
+    expect(button.getAttribute('aria-label')).toBe('クラゲの動きを再生');
     expect(frames.size).toBe(0);
     button.click();
     expect(frames.size).toBe(1);
@@ -214,11 +211,11 @@ describe('wireframe device lifecycle', () => {
     motion.matches = true;
     motion.dispatchEvent(new Event('change'));
     expect(frames.size).toBe(0);
-    expect(button.getAttribute('aria-label')).toBe('回転を再生');
+    expect(button.getAttribute('aria-label')).toBe('クラゲの動きを再生');
   });
 
-  it('retains explicit pause and angle across page replacements and releases all work', () => {
-    const session: DeviceSession = { spinPhase: initialSpinPhase };
+  it('retains explicit pause and swim time across page replacements and releases all work', () => {
+    const session: DeviceSession = { swimTimeMs: 0 };
     for (let i = 0; i < 3; i++) {
       const current = mount(session);
       intersect(true);
@@ -227,8 +224,10 @@ describe('wireframe device lifecycle', () => {
         tick(1000);
         current.button.click();
       }
-      expect(current.button.getAttribute('aria-label')).toBe('回転を再生');
-      const angle = session.spinPhase;
+      expect(current.button.getAttribute('aria-label')).toBe(
+        'クラゲの動きを再生'
+      );
+      const time = session.swimTimeMs;
       current.cleanup();
       current.root.remove();
       expect(frames.size).toBe(0);
@@ -240,13 +239,13 @@ describe('wireframe device lifecycle', () => {
       intersect(true);
       resize();
       tick(1000);
-      expect(session.spinPhase).toBe(angle);
+      expect(session.swimTimeMs).toBe(time);
       expect(frames.size).toBe(0);
     }
   });
 
   it('respects reduced motion enabled while away, but keeps an explicit reduced-motion play choice', () => {
-    const session: DeviceSession = { spinPhase: initialSpinPhase };
+    const session: DeviceSession = { swimTimeMs: 0 };
     const first = mount(session);
     intersect(true);
     expect(frames.size).toBe(1);
@@ -255,14 +254,18 @@ describe('wireframe device lifecycle', () => {
     motion.matches = true;
     const returned = mount(session);
     intersect(true);
-    expect(returned.button.getAttribute('aria-label')).toBe('回転を再生');
+    expect(returned.button.getAttribute('aria-label')).toBe(
+      'クラゲの動きを再生'
+    );
     expect(frames.size).toBe(0);
     returned.button.click();
     returned.cleanup();
     returned.root.remove();
     const explicitPlay = mount(session);
     intersect(true);
-    expect(explicitPlay.button.getAttribute('aria-label')).toBe('回転を停止');
+    expect(explicitPlay.button.getAttribute('aria-label')).toBe(
+      'クラゲの動きを停止'
+    );
     expect(frames.size).toBe(1);
   });
 

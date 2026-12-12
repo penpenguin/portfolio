@@ -129,7 +129,7 @@ describe('Home モバイルレイアウト', () => {
     expect(page.match(/10\+|years building systems/g)).toBeNull();
   });
 
-  it('Aboutの直後に停止・再生できる線画の装置を配置する', () => {
+  it('Aboutの直後に停止・再生できるミズクラゲの線画を配置する', () => {
     const device =
       page.match(
         /<section\b[^>]*bento-card--device[^>]*>[\s\S]*?<\/section>/
@@ -156,7 +156,7 @@ describe('Home モバイルレイアウト', () => {
   });
 
   it('展示枠のアクセシブル名を新しい内容へ更新する', () => {
-    expect(page).toContain('aria-label="線画の3D装置"');
+    expect(page).toContain('aria-label="ミズクラゲの3D線画"');
     expect(page).not.toContain('水縁 — SUIREN');
   });
 });

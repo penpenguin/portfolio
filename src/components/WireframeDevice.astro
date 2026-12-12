@@ -4,7 +4,7 @@ import {
   createDeviceSvgProjection,
 } from '../utils/wireframeDevice';
 
-const { lines, viewBox, inset } = createDeviceSvgProjection();
+const { paths, viewBox, inset } = createDeviceSvgProjection();
 // Sub-pixel precision avoids shipping long floating-point strings for every edge.
 const precision = (value: number) => Math.round(value * 1000) / 1000;
 ---
@@ -22,12 +22,12 @@ const precision = (value: number) => Math.round(value * 1000) / 1000;
       fill="none"
       aria-hidden="true"
     >
-      {lines.map(({ from, to, opacity, width }) => (
-        <line
-          x1={precision(from.x)}
-          y1={precision(from.y)}
-          x2={precision(to.x)}
-          y2={precision(to.y)}
+      {paths.map(({ points, opacity, width }) => (
+        <polyline
+          points={points
+            .map(({ x, y }) => [precision(x), precision(y)].join(','))
+            .join(' ')}
+          stroke-linejoin="round"
           stroke="#5B5A60"
           stroke-opacity={precision(opacity)}
           stroke-width={width}

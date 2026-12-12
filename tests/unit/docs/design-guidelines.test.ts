@@ -44,49 +44,21 @@ describe('DESIGN.md portfolio design guidance', () => {
   });
 
   it('documents the approved wireframe motion and thumbnail exceptions', () => {
-    expect(design).toContain('16-second');
+    expect(design).toContain('3-second');
     expect(design).toContain('NO IMAGE');
     expect(design).toContain('blur(22px)');
     expect(design).not.toContain('the aquarium iframe');
     expect(design).not.toContain('without a blurred duplicate backdrop');
   });
 
-  it('describes the sharp control staff and world vertical rotation without obsolete core requirements', () => {
-    expect(design).toContain('industrial control staff');
-    expect(design).not.toContain('industrial computing core');
-    expect(design).toContain('three-layer mechanical lotus');
-    expect(design).toContain('six outer, eight middle and five inner petals');
-    expect(design).not.toContain('S-shaped main shell');
-    expect(design).not.toContain('shorter C-shaped arm');
-    expect(design).toContain('straight internal rails');
-    expect(design).not.toContain('four unequal pointed shells');
-    expect(design).toContain('upper curved cable');
-    expect(design).toContain('lower auxiliary bar');
-    expect(design).toContain('two leading petals');
-    expect(design).toContain('three slender columns');
-    expect(design).toContain('open guards');
-    expect(design).toContain('offset clamp');
-    expect(design).toContain('broad shoulder');
-    expect(design).toContain('transverse ribs');
-    expect(design).toContain('nine slender pins');
-    expect(design).not.toContain('plain shaft interval of about 40%');
-    expect(design).toContain('base fit of 84%');
-    expect(design).toContain('fixed magnification of 1.30');
-    expect(design).toContain('intentional clipping');
-    expect(design).toContain('protected landmarks');
-    expect(design).toContain('continuous petal-relative depth');
-    expect(design).toContain('round off progressively from the belly');
-    expect(design).toContain('primary contours through their shoulders');
-    expect(design).not.toContain('taper over the final 20–24%');
-    expect(design).not.toContain('at least 15px clearance');
-    expect(design).not.toContain('segmented cylindrical shell');
-    expect(design).toContain('initial 35-degree screen-space left tilt');
-    expect(design).toContain('world vertical Y axis');
-    expect(design).toContain('spin phase starts at zero');
-    expect(design).not.toContain('the axis never wobbles');
-    expect(design).toContain('upper-left');
-    expect(design).not.toContain('-12-degree Z tilt');
-    expect(design).not.toContain('+12-degree Z tilt');
-    expect(design).not.toContain('1.15:1.8:0.8');
+  it('describes the moon jellyfish, its motion and the shared static view', () => {
+    expect(design).toContain('moon jellyfish');
+    expect(design).toContain('four oral arms');
+    expect(design).toContain('short tentacles');
+    expect(design).toContain('side view');
+    expect(design).toContain('static SVG');
+    expect(design).not.toContain('industrial control staff');
+    expect(design).not.toContain('16-second rotation');
+    expect(design).not.toContain('intentional clipping');
   });
 });

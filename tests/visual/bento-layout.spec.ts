@@ -204,7 +204,7 @@ test.describe('Bento layout', () => {
     const card = page.locator('.bento-card--device');
     const canvas = card.locator('canvas');
     await expect(canvas).toBeVisible();
-    await expect(card).toHaveAttribute('aria-label', '線画の3D装置');
+    await expect(card).toHaveAttribute('aria-label', 'ミズクラゲの3D線画');
     await expect(page.locator('.bento-card')).toHaveCount(4);
     await expect(
       page.locator('.bento-card--metric, .bento-card--playground')
@@ -293,11 +293,11 @@ test.describe('Bento layout', () => {
     const pixels = () =>
       canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
     await expect(
-      page.getByRole('button', { name: '回転を停止' })
+      page.getByRole('button', { name: 'クラゲの動きを停止' })
     ).toBeVisible();
     const initial = await pixels();
     await expect.poll(pixels).not.toBe(initial);
-    await page.getByRole('button', { name: '回転を停止' }).click();
+    await page.getByRole('button', { name: 'クラゲの動きを停止' }).click();
     const paused = await pixels();
     await page.locator('.logo').focus();
     await page.waitForTimeout(150);
@@ -313,14 +313,14 @@ test.describe('Bento layout', () => {
         .getByRole('link', { name: 'Home', exact: true })
         .click();
       await expect(
-        page.getByRole('button', { name: '回転を再生' })
+        page.getByRole('button', { name: 'クラゲの動きを再生' })
       ).toBeVisible();
       await expect.poll(pixels).toBe(paused);
     }
     expect(
       await page.evaluate(() => Reflect.get(window, 'deviceNavigationMarker'))
     ).toBe(true);
-    const play = page.getByRole('button', { name: '回転を再生' });
+    const play = page.getByRole('button', { name: 'クラゲの動きを再生' });
     await play.focus();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
@@ -344,7 +344,7 @@ test.describe('Bento layout', () => {
     const canvas = page.locator('wireframe-device canvas');
     const pixels = () =>
       canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
-    const play = page.getByRole('button', { name: '回転を再生' });
+    const play = page.getByRole('button', { name: 'クラゲの動きを再生' });
     await expect(play).toBeVisible();
     await page.waitForTimeout(100);
     const still = await pixels();
