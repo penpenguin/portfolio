@@ -3,7 +3,12 @@ import { createStaffShells, type StaffPetal } from './wireframeStaffShells';
 export type Point3 = readonly [number, number, number];
 export type LineKind = 'outline' | 'component' | 'detail';
 export type DevicePart =
-  'head' | 'neck' | 'shaft' | 'pommel' | 'cooling' | 'wiring';
+  | 'head'
+  | 'neck'
+  | 'shaft'
+  | 'pommel'
+  | 'cooling'
+  | 'wiring';
 export type DeviceEdge = Readonly<{
   a: Point3;
   b: Point3;
