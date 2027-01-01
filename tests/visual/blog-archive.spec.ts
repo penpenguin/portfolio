@@ -132,7 +132,7 @@ test('supports keyboard year selection and skips months without posts', async ({
   const archive = page.locator('.archive-panel');
   const year = archive.getByRole('combobox', { name: '年', exact: true });
   await year.focus();
-  await year.press('ArrowDown');
+  await page.keyboard.type('2025');
   await expect(year).toHaveValue('2025');
   await year.press('Tab');
   const november = archive.getByRole('link', {
@@ -158,7 +158,10 @@ test('selects years locally and preserves month navigation through ClientRouter 
     .click();
   const archive = page.locator('.archive-panel');
   const year = archive.getByRole('combobox', { name: '年', exact: true });
-  await expect(year).toHaveValue('2026');
+  const response = await page.request.get('agent-index.json');
+  const { blog }: AgentIndex = await response.json();
+  const latestYear = blog[0].pubDate.slice(0, 4);
+  await expect(year).toHaveValue(latestYear);
   await expect(archive.locator('[aria-current="page"]')).toHaveCount(0);
   await year.selectOption('2025');
   await expect(page).toHaveURL(/\/blog\/?$/);
@@ -183,7 +186,7 @@ test('selects years locally and preserves month navigation through ClientRouter 
   // popstate updates the URL before ClientRouter swaps the month page's DOM.
   // Wait for the archive index before selecting a year on its replacement control.
   await expect(archive.locator('[aria-current="page"]')).toHaveCount(0);
-  await expect(year).toHaveValue('2026');
+  await expect(year).toHaveValue(latestYear);
   await year.selectOption('2025');
   await expect(
     archive.getByRole('link', { name: '2025年12月', exact: true })

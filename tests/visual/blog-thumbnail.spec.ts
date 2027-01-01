@@ -188,10 +188,12 @@ test('failed images hide both layers without changing height and recover on a la
   await expect(frame.locator('.blog-thumbnail__image')).toBeVisible();
   await expect(frame.locator('.blog-thumbnail__fallback')).toBeHidden();
   expect((await frame.boundingBox())!.height).toBe(failedHeight);
-  await page
-    .locator('.archive-panel')
-    .getByRole('link', { name: '2026年10月', exact: true })
-    .click();
+  const archive = page.locator('.archive-panel');
+  await archive
+    .getByRole('combobox', { name: '年', exact: true })
+    .selectOption('2026');
+  await archive.getByRole('link', { name: '2026年10月', exact: true }).click();
+  await expect(page).toHaveURL(/\/blog\/2026\/10\/?$/);
   await expect(frame.locator('.blog-thumbnail__image')).toBeVisible();
   await expect(frame.locator('.blog-thumbnail__backdrop')).toHaveCSS(
     'filter',
